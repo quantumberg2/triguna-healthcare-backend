@@ -5,7 +5,11 @@
  "module": "Bloodtestnearme",
  "name": "seo-analytics",
  "page_name": "seo-analytics",
- "roles": ["System Manager"],
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ],
  "standard": "Yes",
  "title": "SEO Referral Analytics"
 }
