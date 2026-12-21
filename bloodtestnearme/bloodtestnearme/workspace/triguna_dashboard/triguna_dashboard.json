@@ -29,12 +29,11 @@
    "indent": 0,
    "keep_closed": 0,
    "label": "Bloodtest Dashboard",
-   "link_to": "",
-   "link_type": "URL",
+   "link_to": "bloodtest-dashboard",
+   "link_type": "Page",
    "onboard": 0,
    "open_in_new_tab": 0,
    "show_arrow": 0,
-   "url": "/desk/bloodtestnearme/bloodtest-dashboard",
    "type": "Link"
   }
  ],

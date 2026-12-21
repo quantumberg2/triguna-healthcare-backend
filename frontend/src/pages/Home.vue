@@ -8,17 +8,17 @@
 
     <section class="welcome-banner" aria-label="Blood test operations overview">
       <div class="welcome-copy">
-        <p class="welcome-tag"><span></span> TRIGUNA DIAGNOSTICS · {{ dashboardContext?.role_label || 'OPERATIONS' }}
+        <p class="welcome-tag"><span></span> TRIGUNA HEALTHCARE · {{ dashboardContext?.role_label || 'OPERATIONS' }}
         </p>
         <h1>{{ greeting }}, <strong>{{ dashboardContext?.full_name || 'Team' }}</strong></h1>
         <p class="welcome-description">{{ roleDescription }}</p>
         <div v-if="!isTechnician" class="welcome-actions">
-          <a class="button button-light" href="/app/order" target="_parent">
+          <a class="button button-light" href="/app/order" target="_parent" @click="navigateDesk">
             <FeatherIcon name="users" />
             <span>Order directory</span>
             <FeatherIcon name="arrow-up-right" />
           </a>
-          <a class="button button-outline" href="/app/order/new-order" target="_parent">
+          <a class="button button-outline" href="/app/order/new-order" target="_parent" @click="navigateDesk">
             <FeatherIcon name="plus" />
             <span>New booking</span>
           </a>
@@ -34,7 +34,7 @@
         <span class="profile-live"><i></i> Live</span>
       </div>
       <div class="welcome-footer">
-        <span>Patient bookings · Diagnostic services · Sample collection</span>
+        <span>Blood Test and Healthcare Packages Booking</span>
         <span>TRIGUNA HEALTHCARE</span>
       </div>
     </section>
@@ -45,15 +45,21 @@
           <p class="eyebrow">AT A GLANCE</p>
           <h2>{{ overviewTitle }}</h2>
         </div>
-        <button class="button button-secondary refresh-button" type="button" :disabled="loading"
-          aria-label="Refresh dashboard" @click="refreshDashboard">
-          <FeatherIcon name="refresh-cw" :class="{ spinning: loading }" />
-          <span>Refresh</span>
-        </button>
+        <div class="dashboard-heading-actions">
+          <div class="dashboard-date-filter" role="group" aria-label="Filter dashboard by appointment date">
+            <label>From <input v-model="draftDateFrom" type="date" aria-label="Filter from date" /></label>
+            <label>To <input v-model="draftDateTo" type="date" aria-label="Filter to date" /></label>
+            <button class="button button-secondary" type="button" :disabled="loading" @click="applyDateFilter">
+              Apply
+            </button>
+            <button v-if="appliedDateFrom || appliedDateTo" class="date-filter-clear" type="button"
+              :disabled="loading" @click="clearDateFilter">Clear</button>
+          </div>
+        </div>
       </div>
       <div class="summary-grid">
         <a v-for="card in summaryCards" :key="card.label" class="summary-card" :href="card.route"
-          target="_parent" :aria-label="`Open ${card.label}`">
+          target="_parent" :aria-label="`Open ${card.label}`" @click="navigateDesk">
           <div class="card-icon" :class="card.tone">
             <FeatherIcon :name="card.icon" />
           </div>
@@ -140,7 +146,7 @@
             <h2>Online orders</h2>
             <p class="panel-subtitle">Recent online orders for {{ selectedCompanyLabel }}</p>
           </div>
-          <a class="text-link" href="/app/order" target="_parent">
+          <a class="text-link" href="/app/order" target="_parent" @click="navigateDesk">
             View all
             <FeatherIcon name="arrow-up-right" />
           </a>
@@ -169,7 +175,7 @@
             <tbody>
               <tr v-for="order in onlineOrders" :key="order.name">
                 <td>
-                  <a class="patient-link" :href="order.route" target="_parent">
+                  <a class="patient-link" :href="order.route" target="_parent" @click="navigateDesk">
                     {{ order.customer_name || 'Unnamed patient' }}
                   </a>
                   <span class="order-id">{{ order.name }}</span>
@@ -192,7 +198,7 @@
             <h2>Offline orders</h2>
             <p class="panel-subtitle">Recent in-person bookings for {{ selectedCompanyLabel }}</p>
           </div>
-          <a class="text-link" href="/app/offline-order" target="_parent">
+          <a class="text-link" href="/app/offline-order" target="_parent" @click="navigateDesk">
             View all
             <FeatherIcon name="arrow-up-right" />
           </a>
@@ -221,7 +227,7 @@
             <tbody>
               <tr v-for="order in offlineOrders" :key="order.name">
                 <td>
-                  <a class="patient-link" :href="order.route" target="_parent">
+                  <a class="patient-link" :href="order.route" target="_parent" @click="navigateDesk">
                     {{ order.customer_name || 'Unnamed patient' }}
                   </a>
                   <span class="order-id">{{ order.name }}</span>
@@ -239,8 +245,6 @@
     </section>
 
     <footer class="dashboard-footer">
-      <FeatherIcon name="shield" />
-      <span>Live order information · Access controlled by your Frappe account permissions</span>
       <span class="footer-date">{{ todayLabel }}</span>
     </footer>
   </main>
@@ -253,9 +257,27 @@ import { FeatherIcon } from 'frappe-ui'
 
 const today = new Date()
 const todayFilter = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+const formatDateInput = (date) => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0'),
+].join('-')
+const previousMonthDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+const previousMonthLastDay = new Date(
+  previousMonthDate.getFullYear(),
+  previousMonthDate.getMonth() + 1,
+  0,
+).getDate()
+previousMonthDate.setDate(Math.min(today.getDate(), previousMonthLastDay))
+const defaultDateFrom = formatDateInput(previousMonthDate)
+const defaultDateTo = formatDateInput(today)
 const dashboardContext = ref(null)
 const dashboardData = ref(null)
 const selectedCompany = ref('')
+const draftDateFrom = ref(defaultDateFrom)
+const draftDateTo = ref(defaultDateTo)
+const appliedDateFrom = ref(defaultDateFrom)
+const appliedDateTo = ref(defaultDateTo)
 const error = ref('')
 const loading = ref(false)
 const chartCanvases = new Map()
@@ -280,13 +302,11 @@ const selectedCompanyLabel = computed(
 const isTechnician = computed(() => dashboardContext.value?.role === 'technician')
 const overviewTitle = computed(() => {
   if (dashboardContext.value?.role === 'super_admin') return 'Network overview'
-  if (dashboardContext.value?.role === 'technician') return 'Laboratory overview'
+  if (dashboardContext.value?.role === 'technician') return 'Orders'
   return 'Company overview'
 })
 const ordersLabel = computed(() => {
-  if (dashboardContext.value?.role === 'super_admin') return 'Network orders'
-  if (dashboardContext.value?.role === 'technician') return 'Lab orders'
-  return 'Company orders'
+  return 'Total orders'
 })
 const roleDescription = computed(() => {
   if (dashboardContext.value?.role === 'super_admin') {
@@ -404,7 +424,14 @@ function renderCompanyCharts() {
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: labelColor, maxRotation: 0, minRotation: 0, autoSkip: false },
+            ticks: {
+              color: labelColor,
+              maxRotation: 45,
+              minRotation: 45,
+              autoSkip: false,
+              padding: 8,
+              font: { size: 10 },
+            },
           },
           y: {
             beginAtZero: true,
@@ -444,7 +471,11 @@ async function refreshDashboard() {
   try {
     dashboardData.value = await apiMessage(
       'bloodtestnearme.api.dashboard.get_dashboard_data',
-      { company: selectedCompany.value }
+      {
+        company: selectedCompany.value,
+        date_from: appliedDateFrom.value || undefined,
+        date_to: appliedDateTo.value || undefined,
+      }
     )
   } catch (requestError) {
     error.value =
@@ -452,6 +483,38 @@ async function refreshDashboard() {
   } finally {
     loading.value = false
   }
+}
+
+function applyDateFilter() {
+  if (draftDateFrom.value && draftDateTo.value && draftDateFrom.value > draftDateTo.value) {
+    error.value = 'The start date must be on or before the end date.'
+    return
+  }
+
+  appliedDateFrom.value = draftDateFrom.value
+  appliedDateTo.value = draftDateTo.value
+  refreshDashboard()
+}
+
+function clearDateFilter() {
+  draftDateFrom.value = defaultDateFrom
+  draftDateTo.value = defaultDateTo
+  appliedDateFrom.value = defaultDateFrom
+  appliedDateTo.value = defaultDateTo
+  refreshDashboard()
+}
+
+function navigateDesk(event) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+  const target = new URL(event.currentTarget.href, window.location.origin)
+  if (target.origin !== window.location.origin || !target.pathname.startsWith('/app/')) return
+
+  event.preventDefault()
+  window.parent.postMessage({
+    type: 'bloodtest-dashboard-navigate',
+    path: `${target.pathname}${target.search}${target.hash}`,
+  }, window.location.origin)
 }
 
 function countText(value) {
@@ -882,6 +945,7 @@ onUnmounted(() => {
 
 .panel {
   min-width: 0;
+  overflow: hidden;
   padding: 22px;
 }
 
@@ -923,7 +987,8 @@ onUnmounted(() => {
 }
 
 .table-scroll {
-  overflow-x: auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 table {
@@ -1496,6 +1561,52 @@ tbody tr:last-child td {
   font-weight: 720;
 }
 
+.dashboard-heading-actions,
+.dashboard-date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-heading-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.dashboard-date-filter label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #68758a;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.dashboard-date-filter input {
+  min-height: 34px;
+  width: 132px;
+  padding: 0 7px;
+  border: 1px solid #e9e5f1;
+  border-radius: 7px;
+  background: #fff;
+  color: #51418f;
+  font: inherit;
+}
+
+.date-filter-clear {
+  border: 0;
+  background: transparent;
+  color: #6c5a9d;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.date-filter-clear:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .button {
   min-height: 36px;
   padding: 0 12px;
@@ -1658,7 +1769,7 @@ tbody tr:last-child td {
 
 .chart-canvas-wrap {
   position: relative;
-  height: 245px;
+  height: 285px;
 }
 
 .chart-loading {
@@ -1676,6 +1787,18 @@ tbody tr:last-child td {
   align-items: start;
   gap: 14px;
   margin: 0 auto;
+}
+
+.orders-panel {
+  display: flex;
+  height: 430px;
+  min-height: 430px;
+  flex-direction: column;
+}
+
+.orders-panel .table-state,
+.orders-panel .table-scroll {
+  flex: 1 1 auto;
 }
 
 .orders-grid-technician {
@@ -1808,6 +1931,44 @@ td {
     gap: 9px;
   }
 
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-heading-actions,
+  .dashboard-date-filter {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+  }
+
+  .dashboard-heading-actions {
+    gap: 4px;
+  }
+
+  .dashboard-date-filter {
+    gap: 4px;
+  }
+
+  .dashboard-date-filter label {
+    gap: 2px;
+    font-size: 9px;
+  }
+
+  .dashboard-date-filter input {
+    width: 88px;
+    min-height: 32px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+
+  .dashboard-date-filter .button {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
   .summary-card {
     min-height: 86px;
     gap: 9px;
@@ -1838,7 +1999,12 @@ td {
   }
 
   .chart-canvas-wrap {
-    height: 225px;
+    height: 265px;
+  }
+
+  .orders-panel {
+    height: 390px;
+    min-height: 390px;
   }
 
   .footer-date {
