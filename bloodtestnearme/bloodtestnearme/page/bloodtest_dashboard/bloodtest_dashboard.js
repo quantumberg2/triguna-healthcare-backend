@@ -1,13 +1,4 @@
 function loadBloodtestDashboard(wrapper) {
-  const moduleDashboardPath = '/desk/bloodtestnearme/bloodtest-dashboard'
-  if (window.location.pathname !== moduleDashboardPath) {
-    window.history.replaceState(
-      window.history.state,
-      '',
-      `${moduleDashboardPath}${window.location.search}${window.location.hash}`,
-    )
-  }
-
   const page = frappe.ui.make_app_page({
     parent: wrapper,
     title: 'Triguna Dashboard',
@@ -39,15 +30,20 @@ function loadBloodtestDashboard(wrapper) {
       body.${shellClass} .page-head .page-actions {
         display: flex !important;
         width: 100%;
+        min-width: 0;
+        flex: 1 1 auto;
         align-items: center;
         justify-content: space-between;
         flex-direction: row !important;
       }
       body.${shellClass} .bloodtest-dashboard-toolbar {
-        display: flex;
+        display: grid;
         width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         min-height: 56px;
         align-items: center;
+        grid-template-columns: minmax(190px, 1fr) minmax(240px, 1.4fr) max-content;
         gap: 12px;
       }
       body:not(.${shellClass}) .bloodtest-dashboard-toolbar {
@@ -55,12 +51,15 @@ function loadBloodtestDashboard(wrapper) {
       }
       body.${shellClass} .bloodtest-company-nav-item {
         display: flex;
-        min-width: 150px;
+        width: 100%;
+        min-width: 0;
         align-items: center;
       }
       body.${shellClass} .bloodtest-company-control,
       body.${shellClass} .bloodtest-company-fixed {
         width: 100%;
+        box-sizing: border-box;
+        min-width: 0;
         min-height: 36px;
         padding: 0 11px;
         border: 1px solid var(--border-color, #e8e3ee);
@@ -71,18 +70,24 @@ function loadBloodtestDashboard(wrapper) {
         font-weight: 650;
       }
       body.${shellClass} .bloodtest-company-fixed {
-        display: inline-flex;
+        display: flex;
         align-items: center;
+        min-width: 0;
+      }
+      body.${shellClass} .bloodtest-company-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
       }
       body.${shellClass} .bloodtest-search-trigger {
         display: inline-flex;
-        min-width: 160px;
-        max-width: 560px;
+        width: 100%;
+        min-width: 0;
         min-height: 38px;
-        flex: 1 1 360px;
+        box-sizing: border-box;
         align-items: center;
-        justify-content: flex-start;
+        justify-content: flex-start !important;
         gap: 9px;
         padding: 0 10px;
         border: 1px solid var(--border-color, #e8e3ee);
@@ -100,6 +105,8 @@ function loadBloodtestDashboard(wrapper) {
         color: var(--text-muted, #8b8796);
       }
       body.${shellClass} .bloodtest-search-label {
+        flex: 0 1 auto;
+        min-width: 0;
         overflow: hidden;
         color: var(--text-muted, #8b8796);
         font-size: 12px;
@@ -108,6 +115,7 @@ function loadBloodtestDashboard(wrapper) {
       }
       body.${shellClass} .bloodtest-search-shortcut {
         flex: 0 0 auto;
+        margin-left: auto;
         padding: 2px 6px;
         border: 1px solid var(--border-color, #e8e3ee);
         border-radius: 5px;
@@ -116,8 +124,10 @@ function loadBloodtestDashboard(wrapper) {
       }
       body.${shellClass} .bloodtest-dashboard-tools {
         display: flex;
-        flex: 0 0 auto;
+        width: 100%;
+        min-width: max-content;
         align-items: center;
+        justify-content: flex-end;
         gap: 6px;
       }
       body.${shellClass} .bloodtest-offline-order-action {
@@ -164,10 +174,20 @@ function loadBloodtestDashboard(wrapper) {
         width: 17px;
         height: 17px;
       }
+      body.${shellClass} .bloodtest-sidebar-toggle {
+        display: none;
+        position: relative;
+        z-index: 1300;
+        pointer-events: auto !important;
+      }
       body.${shellClass} .bloodtest-profile-button {
         display: inline-flex;
         min-height: 36px;
+        max-width: 220px;
+        min-width: 0;
+        flex: 0 0 auto;
         align-items: center;
+        justify-content: flex-start;
         gap: 8px;
         padding: 0 8px 0 4px;
         border: 0;
@@ -181,8 +201,8 @@ function loadBloodtestDashboard(wrapper) {
       }
       body.${shellClass} .bloodtest-profile-avatar {
         display: grid;
-        width: 28px;
-        height: 28px;
+        width: 50px;
+        height: 29px;
         place-items: center;
         border-radius: 50%;
         background: #f1e9fa;
@@ -191,7 +211,9 @@ function loadBloodtestDashboard(wrapper) {
         font-weight: 700;
       }
       body.${shellClass} .bloodtest-profile-name {
-        max-width: 120px;
+        max-width: 140px;
+        min-width: 0;
+        flex: 0 1 140px;
         overflow: hidden;
         font-size: 11px;
         font-weight: 650;
@@ -204,6 +226,9 @@ function loadBloodtestDashboard(wrapper) {
       }
       body.${shellClass} .bloodtest-profile-wrap {
         position: relative;
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
       }
       body.${shellClass} .bloodtest-profile-menu[hidden] {
         display: none !important;
@@ -212,8 +237,11 @@ function loadBloodtestDashboard(wrapper) {
         position: absolute;
         top: calc(100% + 8px);
         right: 0;
+        inset-inline-end: 0;
         z-index: 1200;
         width: 220px;
+        max-height: min(360px, calc(100vh - 76px));
+        overflow-y: auto;
         padding: 6px;
         border: 1px solid var(--border-color, #e8e3ee);
         border-radius: 9px;
@@ -257,6 +285,7 @@ function loadBloodtestDashboard(wrapper) {
         }
         body.${shellClass} .bloodtest-dashboard-toolbar {
           gap: 6px;
+          grid-template-columns: max-content minmax(120px, 0.9fr) minmax(120px, 1fr) max-content;
         }
         body.${shellClass} .bloodtest-company-nav-item {
           min-width: 120px;
@@ -283,12 +312,18 @@ function loadBloodtestDashboard(wrapper) {
           width: 32px;
           height: 34px;
         }
+        body.${shellClass} .bloodtest-sidebar-toggle {
+          display: grid;
+        }
         body.${shellClass} .bloodtest-profile-name,
         body.${shellClass} .bloodtest-profile-button .icon {
           display: none;
         }
       }
       @media (max-width: 500px) {
+        body.${shellClass} .bloodtest-dashboard-toolbar {
+          grid-template-columns: max-content minmax(84px, 1fr) 38px max-content;
+        }
         body.${shellClass} .bloodtest-company-nav-item {
           min-width: 92px;
         }
@@ -335,6 +370,46 @@ function loadBloodtestDashboard(wrapper) {
     dashboardFrame.contentWindow?.postMessage(message, window.location.origin)
   }
 
+  function navigateDeskRoute(path) {
+    const target = new URL(path, window.location.origin)
+    if (target.origin !== window.location.origin || !target.pathname.startsWith('/app/')) return
+
+    const segments = target.pathname.slice('/app/'.length).split('/').filter(Boolean).map(decodeURIComponent)
+    const doctype = (segments.shift() || '').split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+    if (!doctype) return
+
+    const record = segments.join('/')
+    const routeOptions = Object.fromEntries(target.searchParams.entries())
+    frappe.route_options = Object.keys(routeOptions).length ? routeOptions : null
+    if (record) frappe.set_route('Form', doctype, record)
+    else frappe.set_route('List', doctype)
+  }
+
+  // The sidebar configuration uses open_in_new_tab: 0, but an older cached
+  // sidebar can still render the link with target="_blank". Handle the click
+  // at the Desk level so this page always opens in the current tab.
+  if (!document.body._bloodtestDashboardSameTabHandler) {
+    const handleDashboardSidebarClick = (event) => {
+      const link = event.target.closest?.('a[href*="bloodtest-dashboard"]')
+      if (!link) return
+
+      const target = new URL(link.href, window.location.origin)
+      if (target.origin !== window.location.origin || !target.pathname.includes('bloodtest-dashboard')) return
+
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      frappe.set_route('bloodtest-dashboard')
+    }
+    document.addEventListener('click', handleDashboardSidebarClick, true)
+    document.body._bloodtestDashboardSameTabHandler = handleDashboardSidebarClick
+  }
+
+  const handleDashboardNavigation = (event) => {
+    if (event.origin !== window.location.origin || event.source !== dashboardFrame.contentWindow) return
+    if (event.data?.type === 'bloodtest-dashboard-navigate') navigateDeskRoute(event.data.path)
+  }
+  window.addEventListener('message', handleDashboardNavigation)
+
   function applyDashboardFrameTheme() {
     const root = document.documentElement
     const mode = (root.getAttribute('data-theme-mode') || root.getAttribute('data-theme')) === 'dark'
@@ -376,7 +451,10 @@ function loadBloodtestDashboard(wrapper) {
     if (context.company_mode === 'fixed') {
       const fixedCompany = document.createElement('span')
       fixedCompany.className = 'bloodtest-company-fixed'
-      fixedCompany.textContent = context.selected_company
+      const companyLabel = document.createElement('span')
+      companyLabel.className = 'bloodtest-company-label'
+      companyLabel.textContent = context.selected_company
+      fixedCompany.appendChild(companyLabel)
       item.appendChild(fixedCompany)
     } else {
       const companySelect = document.createElement('select')
@@ -433,6 +511,44 @@ function loadBloodtestDashboard(wrapper) {
       return button
     }
 
+    const sidebarToggleButton = createIconButton('menu', 'Open navigation')
+    sidebarToggleButton.classList.add('bloodtest-sidebar-toggle')
+    sidebarToggleButton.setAttribute('aria-expanded', 'false')
+    sidebarToggleButton.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+
+      // Delegate to Desk's native mobile button when it exists. This keeps the
+      // custom control aligned with the exact sidebar behavior of this Frappe version.
+      const nativeSidebarToggle = document.querySelector('.sidebar-toggle-btn.navbar-brand')
+      if (nativeSidebarToggle && nativeSidebarToggle !== sidebarToggleButton) {
+        const expanded = nativeSidebarToggle.getAttribute('aria-expanded') === 'true'
+        nativeSidebarToggle.dispatchEvent(new MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+        }))
+        sidebarToggleButton.setAttribute('aria-expanded', String(!expanded))
+        return
+      }
+
+      const sidebar = frappe.app?.sidebar
+      if (sidebar?.toggle_width) {
+        sidebar.set_height?.()
+        sidebar.toggle_width()
+        sidebar.prevent_scroll?.()
+      } else if (sidebar?.toggle) {
+        sidebar.toggle()
+      } else {
+        const sidebarElement = document.querySelector('.body-sidebar, .desk-sidebar, .layout-side-section')
+        sidebarElement?.classList.toggle('show')
+        sidebarElement?.classList.toggle('hidden-xs')
+      }
+
+      const expanded = sidebarToggleButton.getAttribute('aria-expanded') === 'true'
+      sidebarToggleButton.setAttribute('aria-expanded', String(!expanded))
+    })
+
     if (context.role !== 'technician') {
       const offlineOrderAction = document.createElement('a')
       offlineOrderAction.className = 'bloodtest-offline-order-action'
@@ -440,6 +556,11 @@ function loadBloodtestDashboard(wrapper) {
       offlineOrderAction.setAttribute('aria-label', 'Create new offline order')
       offlineOrderAction.title = 'Create new offline order'
       offlineOrderAction.innerHTML = `${frappe.utils.icon('plus', 'sm')}<span class="bloodtest-offline-order-label">New Offline Order</span>`
+      offlineOrderAction.addEventListener('click', (event) => {
+        event.preventDefault()
+        frappe.route_options = null
+        frappe.set_route('Form', 'Offline Order', 'new-offline-order')
+      })
       tools.appendChild(offlineOrderAction)
     }
 
@@ -483,9 +604,43 @@ function loadBloodtestDashboard(wrapper) {
 
     const notificationButton = createIconButton('bell', 'Notifications')
     notificationButton.addEventListener('click', () => {
+      const sidebar = frappe.app?.sidebar
+
+      // Invoke the exact Frappe sidebar notification handler. Its handler
+      // toggles the dropdown, so open/close behavior stays identical to the
+      // native bell button.
+      const nativeNotification = sidebar?.wrapper?.find?.('.sidebar-notification').first?.() ||
+        $('.body-sidebar .sidebar-notification').first()
+      if (nativeNotification?.length) {
+        nativeNotification.trigger('click')
+        return
+      }
+
+      const dropdown = sidebar?.wrapper?.find?.('.dropdown-notifications') || $('.dropdown-notifications')
+
+      // Frappe renders notifications as a hidden dropdown. Toggle that exact
+      // element so the custom bell closes it on the second click as well.
+      if (dropdown?.length) {
+        const isHidden = dropdown.hasClass('hidden')
+        dropdown.toggleClass('hidden', !isHidden)
+        if (isHidden) dropdown.trigger('show.bs.dropdown')
+        sidebar?.wrapper?.find?.('.dropdown-background-tasks')?.addClass('hidden')
+        if (frappe.is_mobile?.()) sidebar?.wrapper?.removeClass?.('expanded')
+        return
+      }
+
+      // Fall back to Frappe's standard notification item when the dropdown has
+      // not been created yet.
       const trigger = Array.from(document.querySelectorAll('.sidebar-notification'))
         .find((element) => element.getClientRects().length)
-      trigger?.click()
+      if (trigger) {
+        trigger.click()
+        return
+      }
+
+      // Compatibility fallback for Desk versions that do not render the
+      // standard notification sidebar item.
+      frappe.ui.sidebar_panels?.toggle?.('notifications')
     })
 
     const profileWrap = document.createElement('div')
@@ -511,6 +666,220 @@ function loadBloodtestDashboard(wrapper) {
     const profileHeading = document.createElement('div')
     profileHeading.className = 'bloodtest-profile-menu-heading'
     profileHeading.textContent = context.full_name || context.user
+    const openDashboardTranslatorFallback = () => {
+      if (window.__bloodtestTranslatorDialog) {
+        window.__bloodtestTranslatorDialog.show()
+        return
+      }
+
+      frappe.call({
+        method: 'custom_login.api.translator.get_settings',
+        callback: (response) => {
+          const settings = response.message
+          if (!settings?.enabled) {
+            console.warn('[Bloodtest Dashboard] Translator is disabled in custom_login settings')
+            return
+          }
+
+          const languageLabels = {
+            en: 'English',
+            kn: 'Kannada (ಕನ್ನಡ)',
+            hi: 'Hindi (हिन्दी)',
+            ta: 'Tamil (தமிழ்)',
+            te: 'Telugu (తెలుగు)',
+          }
+          const storedLanguage = localStorage.getItem('desk_auto_translate_language') ||
+            settings.default_language
+          const currentLanguage = settings.languages.includes(storedLanguage)
+            ? storedLanguage
+            : settings.default_language
+          const options = settings.languages.map((language) => (
+            `<option value="${frappe.utils.escape_html(language)}">${frappe.utils.escape_html(
+              languageLabels[language] || language,
+            )}</option>`
+          )).join('')
+          const dialog = new frappe.ui.Dialog({
+            title: __('Translator'),
+            size: 'small',
+            fields: [{ fieldtype: 'HTML', fieldname: 'translator' }],
+            primary_action_label: __('Apply'),
+            primary_action: () => {
+              const select = dialog.fields_dict.translator.$wrapper.find('.bloodtest-language-select')[0]
+              const language = select?.value
+              if (!settings.languages.includes(language)) return
+
+              const applyLanguage = () => {
+                localStorage.setItem('desk_auto_translate_language', language)
+                localStorage.setItem('desk_auto_translate_approved', '1')
+                const source = settings.default_language
+                if (language === source) {
+                  document.cookie = 'googtrans=;path=/;max-age=0;SameSite=Lax'
+                  localStorage.removeItem('__GT_TRANSLATE_LANGS')
+                  window.__GT?.translator?.revert?.()
+                } else {
+                  document.cookie = `googtrans=/${source}/${language};path=/;max-age=31536000;SameSite=Lax`
+                  localStorage.setItem('__GT_TRANSLATE_LANGS', JSON.stringify({
+                    srcLang: source,
+                    tgtLang: language,
+                  }))
+                  if (typeof window.doGTranslate === 'function') {
+                    window.doGTranslate(`${source}|${language}`)
+                  } else {
+                    window.gtranslateSettings = {
+                      default_language: source,
+                      languages: settings.languages,
+                      wrapper_selector: settings.wrapper_selector,
+                      native_language_names: settings.native_language_names,
+                      select_language_label: settings.select_language_label,
+                      detect_browser_language: false,
+                    }
+                    if (!document.querySelector(settings.wrapper_selector)) {
+                      const wrapper = document.createElement('div')
+                      wrapper.className = 'desk-auto-translate-widget-wrapper notranslate'
+                      wrapper.style.display = 'none'
+                      document.body.appendChild(wrapper)
+                    }
+                    const script = document.createElement('script')
+                    script.src = settings.widget_url
+                    script.async = true
+                    document.head.appendChild(script)
+                  }
+                }
+                dialog.hide()
+              }
+
+              if (!localStorage.getItem('desk_auto_translate_approved') && settings.require_approval) {
+                frappe.confirm(
+                  __('Enable GTranslate translation? Visible ERPNext text will be sent to GTranslate.'),
+                  applyLanguage,
+                  () => { select.value = currentLanguage },
+                )
+                return
+              }
+              applyLanguage()
+            },
+          })
+          dialog.fields_dict.translator.$wrapper.html(`
+            <div class="dat-translator-dialog notranslate">
+              <label class="dat-language-label" for="bloodtest-language-select">${__('Display language')}</label>
+              <select id="bloodtest-language-select" class="bloodtest-language-select">${options}</select>
+              <button type="button" class="dat-retranslate">${__('Re-translate this page')}</button>
+            </div>
+          `)
+          dialog.fields_dict.translator.$wrapper.find('.bloodtest-language-select').val(currentLanguage)
+          dialog.fields_dict.translator.$wrapper.find('.dat-retranslate').on('click', () => {
+            window.__GT?.translator?.revert?.()
+            const source = settings.default_language
+            const target = localStorage.getItem('desk_auto_translate_language')
+            if (target && target !== source) {
+              setTimeout(() => window.doGTranslate?.(`${source}|${target}`), 150)
+            }
+          })
+          window.__bloodtestTranslatorDialog = dialog
+          dialog.show()
+        },
+      })
+    }
+    const translatorButton = document.createElement('button')
+    translatorButton.type = 'button'
+    translatorButton.setAttribute('role', 'menuitem')
+    translatorButton.textContent = 'Translator'
+    translatorButton.addEventListener('click', () => {
+      closeProfileMenu()
+
+      // The dashboard is rendered in an iframe, while custom_login may render
+      // its Translator item in the Desk document. Search every accessible
+      // document so this works for all dashboard roles/layouts.
+      const documents = []
+      const addDocument = (candidate) => {
+        if (candidate && !documents.includes(candidate)) documents.push(candidate)
+      }
+      addDocument(document)
+      try {
+        addDocument(window.parent?.document)
+        addDocument(window.top?.document)
+      } catch (error) {
+        console.warn('[Bloodtest Dashboard] Could not inspect the parent Desk document', error)
+      }
+
+      const translatorSelectors = [
+        '[data-label="Translator"]',
+        '[data-action="translator"]',
+        '[data-action*="translat" i]',
+        '[data-label*="translat" i]',
+        '[title="Translator"]',
+        '[aria-label="Translator"]',
+        '.translator',
+        '.language-translator',
+        'button',
+        'a',
+        '[role="menuitem"]',
+      ].join(', ')
+      const translatorTrigger = documents.flatMap((pageDocument) => (
+        Array.from(pageDocument.querySelectorAll(translatorSelectors))
+      )).find((element) => {
+        if (element === translatorButton || profileWrap.contains(element)) return false
+        const label = element.getAttribute('data-label') || element.getAttribute('data-action') ||
+          element.getAttribute('title') || element.getAttribute('aria-label') || element.textContent
+        return label?.trim().toLowerCase().includes('translator')
+      })
+      const desktopPages = [
+        frappe.pages?.desktop?.desktop_page,
+        window.parent?.frappe?.pages?.desktop?.desktop_page,
+      ].filter(Boolean)
+      const desktopTranslatorItem = desktopPages.flatMap((desktopPage) => (
+        desktopPage.desktop_menu_items || []
+      )).find((item) => String(item.label || '').trim().toLowerCase() === 'translator')
+      const translator = frappe.ui?.translator || frappe.ui?.toolbar?.translator || frappe.translator ||
+        window.custom_login?.translator ||
+        window.parent?.custom_login?.translator
+      const translatorFunction = frappe.ui?.toolbar?.show_translator ||
+        window.openTranslator || window.showTranslator ||
+        window.custom_login?.openTranslator || window.custom_login?.showTranslator ||
+        window.parent?.openTranslator || window.parent?.showTranslator ||
+        window.parent?.custom_login?.openTranslator || window.parent?.custom_login?.showTranslator
+      console.log('[Bloodtest Dashboard] Translator requested', {
+        searchedDocuments: documents.length,
+        nativeTriggerFound: Boolean(translatorTrigger),
+        desktopMenuItemFound: Boolean(desktopTranslatorItem),
+        translatorApiFound: Boolean(translator?.open || translator?.show || translator?.toggle),
+        translatorFunctionFound: typeof translatorFunction === 'function',
+      })
+      if (translatorTrigger) {
+        translatorTrigger.click()
+        return
+      }
+
+      // custom_login registers Translator as a Desk avatar-menu item. Its
+      // handler is the canonical implementation and opens the same dialog
+      // shown from the Desk page.
+      const desktopTranslatorHandler = desktopTranslatorItem?.onClick || desktopTranslatorItem?.onclick
+      if (typeof desktopTranslatorHandler === 'function') {
+        desktopTranslatorHandler.call(desktopTranslatorItem)
+        return
+      }
+
+      if (translator?.open) {
+        translator.open()
+        return
+      }
+      if (translator?.show) {
+        translator.show()
+        return
+      }
+      if (translator?.toggle) {
+        translator.toggle()
+        return
+      }
+
+      if (typeof translatorFunction === 'function') {
+        translatorFunction()
+        return
+      }
+
+      console.warn('[Bloodtest Dashboard] Translator trigger/API was not found; using dashboard fallback')
+      openDashboardTranslatorFallback()
+    })
     const profileLink = document.createElement('a')
     profileLink.href = '/desk/profile'
     profileLink.setAttribute('role', 'menuitem')
@@ -526,35 +895,47 @@ function loadBloodtestDashboard(wrapper) {
     logoutButton.setAttribute('role', 'menuitem')
     logoutButton.textContent = 'Sign out'
     logoutButton.addEventListener('click', () => frappe.app.logout())
-    profileMenu.append(profileHeading, profileLink, settingsButton, logoutButton)
+    profileMenu.append(profileHeading, translatorButton, profileLink, settingsButton, logoutButton)
 
     const closeProfileMenu = () => {
       profileMenu.hidden = true
       profileButton.setAttribute('aria-expanded', 'false')
-      document.removeEventListener('click', closeOnOutsideClick, true)
+      document.removeEventListener('pointerdown', closeOnOutsideClick, true)
     }
     const closeOnOutsideClick = (event) => {
       if (!profileWrap.contains(event.target)) closeProfileMenu()
     }
+    const closeOnDashboardClick = () => closeProfileMenu()
+    const attachDashboardOutsideClick = () => {
+      const frameDocument = dashboardFrame.contentDocument
+      if (!frameDocument) return
+      frameDocument.removeEventListener('pointerdown', closeOnDashboardClick, true)
+      frameDocument.addEventListener('pointerdown', closeOnDashboardClick, true)
+    }
+    dashboardFrame._bloodtestAttachProfileOutsideClick = attachDashboardOutsideClick
+    attachDashboardOutsideClick()
     profileButton.addEventListener('click', (event) => {
       event.stopPropagation()
       const open = profileMenu.hidden
       profileMenu.hidden = !open
       profileButton.setAttribute('aria-expanded', String(open))
       if (open) {
-        document.addEventListener('click', closeOnOutsideClick, true)
+        document.addEventListener('pointerdown', closeOnOutsideClick, true)
       } else {
-        document.removeEventListener('click', closeOnOutsideClick, true)
+        document.removeEventListener('pointerdown', closeOnOutsideClick, true)
       }
     })
     profileWrap.append(profileButton, profileMenu)
     tools.appendChild(profileWrap)
 
     toolbar.append(item, search, tools)
+    // Keep the mobile navigation control at the far-left of the custom bar.
+    toolbar.insertBefore(sidebarToggleButton, item)
     toolbarHost.prepend(toolbar)
   }
 
   dashboardFrame.addEventListener('load', () => {
+    dashboardFrame._bloodtestAttachProfileOutsideClick?.()
     applyDashboardFrameTheme()
     const root = document.documentElement
     const mode = root.getAttribute('data-theme-mode') || root.getAttribute('data-theme') || 'light'
@@ -601,7 +982,9 @@ function loadBloodtestDashboard(wrapper) {
   renderDashboardToolbar()
 
   const activateShell = () => document.body.classList.add(shellClass)
-  const deactivateShell = () => document.body.classList.remove(shellClass)
+  const deactivateShell = () => {
+    document.body.classList.remove(shellClass)
+  }
   const activateBloodtestSidebar = () => {
     const sidebar = frappe.app?.sidebar
     if (!sidebar) return

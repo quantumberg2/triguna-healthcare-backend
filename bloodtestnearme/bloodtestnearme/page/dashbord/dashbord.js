@@ -1,3 +1,5 @@
 frappe.pages['dashbord'].on_page_load = function () {
-  frappe.set_route('/desk/bloodtestnearme/bloodtest-dashboard')
+  // Keep navigation inside the current Desk tab. Including `/desk` here
+  // makes Frappe treat this as a browser-level navigation in some versions.
+  frappe.set_route('bloodtest-dashboard')
 }

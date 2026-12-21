@@ -2,7 +2,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import today
+from frappe.utils import getdate, today
 from urllib.parse import quote
 
 
@@ -147,11 +147,6 @@ def _dashboard_context():
         }
 
     if _has_technician_role(roles):
-        if not company_names or len(company_names) > 3:
-            frappe.throw(
-                _("Assign between one and three Company User Permissions to this Technician."),
-                frappe.PermissionError,
-            )
         technician_companies = frappe.get_all("Company", pluck="name", order_by="name asc")
         return {
             "role": "technician",
@@ -208,6 +203,33 @@ def _filters(company, company_field, extra=None):
     return filters
 
 
+def _date_range_filters(date_from=None, date_to=None):
+    if not date_from and not date_to:
+        return {}
+
+    try:
+        start = getdate(date_from) if date_from else None
+        end = getdate(date_to) if date_to else None
+    except (TypeError, ValueError):
+        frappe.throw(_("Enter valid dates for the dashboard filter."))
+
+    if start and end and start > end:
+        frappe.throw(_("The start date must be on or before the end date."))
+
+    if start and end:
+        return {"appointment_date": ["between", [start, end]]}
+    if start:
+        return {"appointment_date": [">=", start]}
+    return {"appointment_date": ["<=", end]}
+
+
+def _merge_filters(*filter_sets):
+    filters = {}
+    for filter_set in filter_sets:
+        filters.update(filter_set or {})
+    return filters
+
+
 def _technician_orders(doctype, user):
     """Return parent names assigned to a technician through technician_name."""
     return frappe.get_all(
@@ -252,11 +274,20 @@ def _scope_filters(doctype, company, company_field, technician=None, extra=None)
     return filters
 
 
-def _count(doctype, company, company_field, extra=None, technician=None):
-    return frappe.db.count(doctype, filters=_scope_filters(doctype, company, company_field, technician, extra))
+def _count(doctype, company, company_field, extra=None, technician=None, date_filters=None):
+    return frappe.db.count(
+        doctype,
+        filters=_scope_filters(
+            doctype,
+            company,
+            company_field,
+            technician,
+            _merge_filters(date_filters, extra),
+        ),
+    )
 
 
-def _recent_orders(doctype, company, company_field, route, technician=None):
+def _recent_orders(doctype, company, company_field, route, technician=None, date_filters=None):
     fields = [
         "name",
         "customer_name",
@@ -269,7 +300,7 @@ def _recent_orders(doctype, company, company_field, route, technician=None):
     fields.append("company" if doctype == "Order" else "branch_name")
     records = frappe.get_all(
         doctype,
-        filters=_scope_filters(doctype, company, company_field, technician),
+        filters=_scope_filters(doctype, company, company_field, technician, date_filters),
         fields=fields,
         order_by="creation desc",
         limit_page_length=8,
@@ -282,50 +313,66 @@ def _recent_orders(doctype, company, company_field, route, technician=None):
     return records
 
 
-def _status_counts(doctype, company, company_field, statuses, technician=None):
+def _status_counts(doctype, company, company_field, statuses, technician=None, date_filters=None):
     return {
-        key: _count(doctype, company, company_field, {"status": status}, technician)
+        key: _count(
+            doctype,
+            company,
+            company_field,
+            {"status": status},
+            technician,
+            date_filters,
+        )
         for key, status in statuses.items()
     }
 
 
-def _company_chart(company, technician=None):
+def _company_chart(company, technician=None, date_filters=None):
     return {
         "company": company,
-        "total": _count("Order", company, "company", technician=technician)
-        + _count("Offline Order", company, "branch_name", technician=technician),
-        "online": _status_counts("Order", company, "company", ONLINE_STATUSES, technician),
+        "total": _count("Order", company, "company", technician=technician, date_filters=date_filters)
+        + _count("Offline Order", company, "branch_name", technician=technician, date_filters=date_filters),
+        "online": _status_counts(
+            "Order", company, "company", ONLINE_STATUSES, technician, date_filters
+        ),
         "offline": _status_counts(
             "Offline Order",
             company,
             "branch_name",
             {"ordered": "Ordered", "completed": "Completed"},
             technician,
+            date_filters,
         ),
     }
 
 
 @frappe.whitelist()
-def get_dashboard_data(company=None):
+def get_dashboard_data(company=None, date_from=None, date_to=None):
     context, company = _company_scope(company)
+    date_filters = _date_range_filters(date_from, date_to)
     technician = {"user": context["user"]} if context["role"] == "technician" else None
     order_field = "company"
     offline_field = "branch_name"
-    def combined_count(extra=None):
-        return _count("Order", company, order_field, extra, technician) + _count(
+    def combined_count(extra=None, apply_date_filter=True):
+        return _count("Order", company, order_field, extra, technician, date_filters if apply_date_filter else None) + _count(
             "Offline Order", company, offline_field, extra,
             technician,
+            date_filters if apply_date_filter else None,
         )
 
     online_technician = technician
     offline_technician = {"doctype": "Offline Order", "user": context["user"]} if technician else None
-    online_orders = _recent_orders("Order", company, order_field, "order", online_technician)
-    offline_orders = _recent_orders("Offline Order", company, offline_field, "offline-order", offline_technician)
+    online_orders = _recent_orders(
+        "Order", company, order_field, "order", online_technician, date_filters
+    )
+    offline_orders = _recent_orders(
+        "Offline Order", company, offline_field, "offline-order", offline_technician, date_filters
+    )
     recent_orders = online_orders + offline_orders
     recent_orders.sort(key=lambda record: record.get("creation") or "", reverse=True)
     companies_for_charts = [company] if company else context["companies"]
 
-    today_count = combined_count({"appointment_date": today()})
+    today_count = combined_count({"appointment_date": today()}, apply_date_filter=False)
     if technician:
         today_count = _technician_tasks_today("Order", context["user"], company, order_field) + _technician_tasks_today(
             "Offline Order", context["user"], company, offline_field
@@ -337,30 +384,37 @@ def get_dashboard_data(company=None):
             technician_companies.append({
                 "company": company_name,
                 "pending_collection": (
-                    _count("Order", company_name, order_field, {"status": ["in", ["Ordered", "Assigned", "Inprogress"]]}, online_technician)
-                    + _count("Offline Order", company_name, offline_field, {"status": ["in", ["Ordered", "Assigned", "Inprogress"]]}, offline_technician)
+                    _count("Order", company_name, order_field, {"status": ["in", ["Ordered", "Assigned", "Inprogress"]]}, online_technician, date_filters)
+                    + _count("Offline Order", company_name, offline_field, {"status": ["in", ["Ordered", "Assigned", "Inprogress"]]}, offline_technician, date_filters)
                 ),
                 "collected": (
-                    _count("Order", company_name, order_field, {"status": "Collected"}, online_technician)
-                    + _count("Offline Order", company_name, offline_field, {"status": "Collected"}, offline_technician)
+                    _count("Order", company_name, order_field, {"status": "Collected"}, online_technician, date_filters)
+                    + _count("Offline Order", company_name, offline_field, {"status": "Collected"}, offline_technician, date_filters)
                 ),
                 "completed_collection": (
-                    _count("Order", company_name, order_field, {"status": "Completed"}, online_technician)
-                    + _count("Offline Order", company_name, offline_field, {"status": "Completed"}, offline_technician)
+                    _count("Order", company_name, order_field, {"status": "Completed"}, online_technician, date_filters)
+                    + _count("Offline Order", company_name, offline_field, {"status": "Completed"}, offline_technician, date_filters)
                 ),
             })
 
     return {
         "company": company or "All Companies",
         "role": context["role"],
-        "company_charts": [_company_chart(company_name, technician) for company_name in companies_for_charts],
+        "company_charts": [
+            _company_chart(company_name, technician, date_filters)
+            for company_name in companies_for_charts
+        ],
         "technician_companies": technician_companies,
         "counts": {
             "total": combined_count(),
             "today": today_count,
             "ordered": combined_count({"status": "Ordered"}),
-            "in_progress": _count("Order", company, order_field, {"status": "Inprogress"}, online_technician),
-            "collected": _count("Order", company, order_field, {"status": "Collected"}, online_technician),
+            "in_progress": _count(
+                "Order", company, order_field, {"status": "Inprogress"}, online_technician, date_filters
+            ),
+            "collected": _count(
+                "Order", company, order_field, {"status": "Collected"}, online_technician, date_filters
+            ),
             "completed": combined_count({"status": "Completed"}),
         },
         "online_orders": online_orders,

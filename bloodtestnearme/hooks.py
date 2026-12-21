@@ -55,6 +55,18 @@ override_whitelisted_methods = {
 
 }
 
+# Restrict technicians to records assigned to them without creating a
+# User Permission for every order assignment.
+permission_query_conditions = {
+    "Order": "bloodtestnearme.api.permissions.order_query_conditions",
+    "Offline Order": "bloodtestnearme.api.permissions.offline_order_query_conditions",
+}
+
+has_permission = {
+    "Order": "bloodtestnearme.api.permissions.order_has_permission",
+    "Offline Order": "bloodtestnearme.api.permissions.offline_order_has_permission",
+}
+
 
 # doc_events = {
 #     "Order": {
