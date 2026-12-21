@@ -124,15 +124,18 @@ def _dashboard_context():
 
     permissions = _company_permissions(user)
     company_names = list(dict.fromkeys(permission.for_value for permission in permissions))
-    default_company = frappe.defaults.get_user_default("Company", user)
 
     # A single Company-scoped user who is not a technician is an admin view.
     # This also covers users whose Triguna Admin role is supplied through a
     # Role Profile and is not returned by older Frappe role lookups.
     if _has_admin_role(roles) or (company_names and not _has_technician_role(roles)):
-        if len(company_names) != 1 or default_company != company_names[0]:
+        # Company User Permission is the source of truth for Company Admins.
+        # Do not require the Frappe User default Company to match: that default
+        # can still contain the previous company after an administrator changes
+        # the user's Company User Permission.
+        if len(company_names) != 1:
             frappe.throw(
-                _("Set this Admin's default Company and assign exactly one matching Company User Permission."),
+                _("Assign exactly one valid Company User Permission to this Company Admin."),
                 frappe.PermissionError,
             )
         selected_company = company_names[0]

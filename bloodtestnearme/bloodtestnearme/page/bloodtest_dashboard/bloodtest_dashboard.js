@@ -17,6 +17,9 @@ function loadBloodtestDashboard(wrapper) {
   shellStyle.textContent = `
       body.${shellClass} .page-head {
         display: flex !important;
+        position: relative;
+        width: 100%;
+        box-sizing: border-box;
         min-height: 56px;
         align-items: center;
         margin: 0 !important;
@@ -29,17 +32,27 @@ function loadBloodtestDashboard(wrapper) {
       }
       body.${shellClass} .page-head .page-actions {
         display: flex !important;
+        position: static;
         width: 100%;
         min-width: 0;
-        flex: 1 1 auto;
+        max-width: none;
+        margin: 0 !important;
+        flex: 1 1 100%;
         align-items: center;
-        justify-content: space-between;
+        justify-content: stretch;
         flex-direction: row !important;
       }
       body.${shellClass} .bloodtest-dashboard-toolbar {
         display: grid;
-        width: 100%;
+        position: absolute;
+        top: 0;
+        right: 24px;
+        bottom: 0;
+        left: 24px;
+        width: auto;
         min-width: 0;
+        max-width: none;
+        flex: 1 1 auto;
         box-sizing: border-box;
         min-height: 56px;
         align-items: center;
@@ -284,6 +297,8 @@ function loadBloodtestDashboard(wrapper) {
           padding: 0 10px;
         }
         body.${shellClass} .bloodtest-dashboard-toolbar {
+          right: 10px;
+          left: 10px;
           gap: 6px;
           grid-template-columns: max-content minmax(120px, 0.9fr) minmax(120px, 1fr) max-content;
         }
@@ -603,43 +618,29 @@ function loadBloodtestDashboard(wrapper) {
     })
 
     const notificationButton = createIconButton('bell', 'Notifications')
+    // SidebarPanel owns clicks on `.sidebar-notification`. Adding the same
+    // trigger class prevents Frappe's outside-click dismissal from closing the
+    // panel before this custom bell can toggle it on the second click.
+    notificationButton.classList.add('sidebar-notification')
     notificationButton.addEventListener('click', () => {
-      const sidebar = frappe.app?.sidebar
+      // Use Frappe's panel registry. It tracks `is_open`, so the same custom
+      // bell opens notifications on the first click and closes them on the
+      // second click, exactly like Frappe's native sidebar bell.
+      const notificationPanel = frappe.ui.sidebar_panels?.get?.('notifications')
+      if (notificationPanel) {
+        frappe.ui.sidebar_panels.toggle('notifications')
+        return
+      }
 
-      // Invoke the exact Frappe sidebar notification handler. Its handler
-      // toggles the dropdown, so open/close behavior stays identical to the
-      // native bell button.
-      const nativeNotification = sidebar?.wrapper?.find?.('.sidebar-notification').first?.() ||
-        $('.body-sidebar .sidebar-notification').first()
+      // Compatibility fallback for Desk versions that render the old
+      // notification dropdown instead of a SidebarPanel.
+      const nativeNotification = $('.body-sidebar .sidebar-notification').first()
       if (nativeNotification?.length) {
         nativeNotification.trigger('click')
         return
       }
 
-      const dropdown = sidebar?.wrapper?.find?.('.dropdown-notifications') || $('.dropdown-notifications')
-
-      // Frappe renders notifications as a hidden dropdown. Toggle that exact
-      // element so the custom bell closes it on the second click as well.
-      if (dropdown?.length) {
-        const isHidden = dropdown.hasClass('hidden')
-        dropdown.toggleClass('hidden', !isHidden)
-        if (isHidden) dropdown.trigger('show.bs.dropdown')
-        sidebar?.wrapper?.find?.('.dropdown-background-tasks')?.addClass('hidden')
-        if (frappe.is_mobile?.()) sidebar?.wrapper?.removeClass?.('expanded')
-        return
-      }
-
-      // Fall back to Frappe's standard notification item when the dropdown has
-      // not been created yet.
-      const trigger = Array.from(document.querySelectorAll('.sidebar-notification'))
-        .find((element) => element.getClientRects().length)
-      if (trigger) {
-        trigger.click()
-        return
-      }
-
-      // Compatibility fallback for Desk versions that do not render the
-      // standard notification sidebar item.
+      // Compatibility fallback for Desk versions without a rendered trigger.
       frappe.ui.sidebar_panels?.toggle?.('notifications')
     })
 

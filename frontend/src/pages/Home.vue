@@ -257,13 +257,27 @@ import { FeatherIcon } from 'frappe-ui'
 
 const today = new Date()
 const todayFilter = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+const formatDateInput = (date) => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0'),
+].join('-')
+const previousMonthDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+const previousMonthLastDay = new Date(
+  previousMonthDate.getFullYear(),
+  previousMonthDate.getMonth() + 1,
+  0,
+).getDate()
+previousMonthDate.setDate(Math.min(today.getDate(), previousMonthLastDay))
+const defaultDateFrom = formatDateInput(previousMonthDate)
+const defaultDateTo = formatDateInput(today)
 const dashboardContext = ref(null)
 const dashboardData = ref(null)
 const selectedCompany = ref('')
-const draftDateFrom = ref('')
-const draftDateTo = ref('')
-const appliedDateFrom = ref('')
-const appliedDateTo = ref('')
+const draftDateFrom = ref(defaultDateFrom)
+const draftDateTo = ref(defaultDateTo)
+const appliedDateFrom = ref(defaultDateFrom)
+const appliedDateTo = ref(defaultDateTo)
 const error = ref('')
 const loading = ref(false)
 const chartCanvases = new Map()
@@ -483,10 +497,10 @@ function applyDateFilter() {
 }
 
 function clearDateFilter() {
-  draftDateFrom.value = ''
-  draftDateTo.value = ''
-  appliedDateFrom.value = ''
-  appliedDateTo.value = ''
+  draftDateFrom.value = defaultDateFrom
+  draftDateTo.value = defaultDateTo
+  appliedDateFrom.value = defaultDateFrom
+  appliedDateTo.value = defaultDateTo
   refreshDashboard()
 }
 
